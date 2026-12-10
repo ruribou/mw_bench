@@ -34,6 +34,20 @@ scripts/bench.sh
 
 `RAILS_ENV` の既定値は `production` です（`config/boot.rb`）。`development` と `test` の環境はありません。
 
+### コンテナで測る
+
+Ruby と oha のバージョンをホストに依存させたくないときは、Puma と oha をコンテナの中で動かします。必要なのは Docker だけで、Ruby と oha のインストールは要りません。PostgreSQL は、これまでどおり `compose.yml` の `db` です。
+
+```sh
+scripts/in-container.sh bin/rails db:setup bench:seed
+scripts/in-container.sh scripts/bench.sh -e ranking -m none -m passthrough
+scripts/in-container.sh ruby scripts/summarize.rb
+```
+
+`scripts/in-container.sh` は、実行のたびにイメージを作り直してから（変更がなければキャッシュが効きます）、渡されたコマンドをコンテナの中で実行します。`bench.sh` の引数や環境変数は、ホストで実行するときと同じです。結果は `results/` に出ます。
+
+固定されるのは、Ruby（`Dockerfile` の `FROM`）、gem、oha（バージョンと SHA-256）、OS です。**ハードウェアは固定されません。** コンテナが使える CPU とメモリは、Docker Desktop の割り当てで決まります。macOS では Linux の仮想マシンの上で動くので、ホストで直接動かした数値とは比べられません。
+
 ## ミドルウェアの切り替え
 
 | `MW` | 追加されるもの | 設定 |
@@ -173,6 +187,7 @@ ruby scripts/summarize.rb
 |---|---|---|
 | CPU、論理コア数、メモリ | 自動 | `machine.cpu` / `logical_cores` / `memory_gb` |
 | OS とカーネル | 自動 | `machine.os` / `kernel` |
+| コンテナで測ったか、ホストの OS、コンテナの CPU・メモリの上限 | 自動 | `machine.container` / `host_os` / `container_limits` |
 | Ruby のバージョンと YJIT の有無 | 自動 | `server.ruby` / `yjit` |
 | Rails、Puma、PostgreSQL のバージョン | 自動 | `server.rails` / `puma` / `postgres` |
 | Puma の worker 数と thread 数 | 自動 | `server.puma_workers` / `puma_threads` |
