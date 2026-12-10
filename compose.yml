@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+    # 測定中にDB側の都合でレイテンシが揺れる要因を減らす設定。耐久性は犠牲にしている。
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      # 測定中にautovacuumが走らないようにする（DBは試行ごとに初期状態へ戻す）
+      - -c
+      - autovacuum=off
+      # 測定中にチェックポイントが走らないようにする（bench:resetが明示的に実行する）
+      - -c
+      - checkpoint_timeout=1h
+      - -c
+      - max_wal_size=8GB
+      # Docker Desktopのfsyncの揺れをPOST系の測定に混ぜない
+      - -c
+      - synchronous_commit=off
+      - -c
+      - jit=off
+
+volumes:
+  pgdata:

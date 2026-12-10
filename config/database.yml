@@ -1,0 +1,12 @@
+production:
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("DB_HOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("DB_PORT", 5433) %>
+  username: postgres
+  password: postgres
+  database: mw_bench
+  # Pumaのスレッド数と揃え、コネクション待ちを発生させない
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+  # macOSでは、fork後のworkerがlibpqのGSSAPI処理でクラッシュすることがある
+  gssencmode: disable
