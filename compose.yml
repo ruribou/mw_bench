@@ -35,5 +35,28 @@ services:
       - -c
       - jit=off
 
+  # Rails（Puma）と oha を動かす測定用コンテナ。scripts/in-container.sh から使う。
+  bench:
+    profiles: ["bench"]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      # 値のない行は、ホストで設定されているときだけ引き継ぐ
+      WEB_CONCURRENCY:
+      RAILS_MAX_THREADS:
+      RUBY_YJIT_ENABLE:
+      OHA_THREADS:
+      PORT:
+      # コンテナの中からは見えない、ホスト側の情報（scripts/in-container.sh が設定する）
+      BENCH_GIT_REVISION:
+      BENCH_HOST_CPU:
+      BENCH_HOST_OS:
+    volumes:
+      - ./results:/app/results
+
 volumes:
   pgdata:

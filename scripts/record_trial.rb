@@ -20,7 +20,11 @@ rescue Errno::ENOENT
   ""
 end
 
+# コンテナの中ではホストの CPU 名や Git の状態が見えないため、scripts/in-container.sh が環境変数で渡す。
+def host_env(name) = ENV[name].to_s.strip.then { |value| value.empty? ? nil : value }
+
 def cpu_model
+  return host_env("BENCH_HOST_CPU") if host_env("BENCH_HOST_CPU")
   return capture("sysctl", "-n", "machdep.cpu.brand_string") if RUBY_PLATFORM.include?("darwin")
 
   File.read("/proc/cpuinfo")[/^model name\s*:\s*(.+)$/, 1] || capture("uname", "-m")
@@ -41,7 +45,29 @@ def memory_gb
   (bytes / 1024.0**3).round(1)
 end
 
+def in_container? = File.exist?("/.dockerenv")
+
+def read_cgroup(name)
+  File.read("/sys/fs/cgroup/#{name}").strip
+rescue Errno::ENOENT
+  nil
+end
+
+# コンテナに掛けた CPU とメモリの上限。掛けていなければ nil。
+def container_limits
+  return nil unless in_container?
+
+  cpu_quota, cpu_period = read_cgroup("cpu.max").to_s.split
+  memory = read_cgroup("memory.max")
+  {
+    cpus: cpu_quota && cpu_quota != "max" ? (cpu_quota.to_f / cpu_period.to_f).round(2) : nil,
+    memory_gb: memory && memory != "max" ? (memory.to_i / 1024.0**3).round(1) : nil
+  }
+end
+
 def git_revision
+  return host_env("BENCH_GIT_REVISION") if host_env("BENCH_GIT_REVISION")
+
   revision = capture("git", "rev-parse", "--short", "HEAD")
   capture("git", "status", "--porcelain").empty? ? revision : "#{revision}-dirty"
 end
@@ -91,6 +117,9 @@ result = {
     logical_cores: Etc.nprocessors,
     memory_gb: memory_gb,
     os: os_name,
+    host_os: host_env("BENCH_HOST_OS"),
+    container: in_container?,
+    container_limits: container_limits,
     kernel: "#{Etc.uname[:sysname]} #{Etc.uname[:release]}",
     oha: capture("oha", "--version"),
     git: git_revision
