@@ -1,3 +1,6 @@
+# worktreeなど別名のディレクトリから起動しても、同じDBを使う
+name: mw_bench
+
 services:
   db:
     image: postgres:18.7
