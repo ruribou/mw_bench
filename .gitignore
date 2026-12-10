@@ -24,3 +24,7 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+
+# 測定結果は環境ごとに異なるためコミットしない
+/results/*
+!/results/.keep
