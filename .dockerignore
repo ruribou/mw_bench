@@ -8,3 +8,4 @@ log/*
 tmp/*
 results/*
 vendor/bundle
+.claude

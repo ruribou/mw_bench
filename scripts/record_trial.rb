@@ -7,9 +7,11 @@ require "time"
 
 options = { header: [] }
 OptionParser.new do |parser|
-  %w[output oha warmup-oha server run-id mw endpoint duration].each { |name| parser.on("--#{name} VALUE") }
+  %w[output oha warmup-oha server app-server run-id mw endpoint duration].each { |name| parser.on("--#{name} VALUE") }
+  parser.on("--memory-mb MB") { |value| options[:memory_mb] = value.empty? ? nil : Float(value) }
   %w[trial concurrency warmup oha-threads].each { |name| parser.on("--#{name} N", Integer) }
   parser.on("--gzip BOOL") { |value| options[:gzip] = value == "true" }
+  parser.on("--keepalive BOOL") { |value| options[:keepalive] = value == "true" }
   parser.on("--header HEADER") { |value| options[:header] << value }
 end.parse!(into: (parsed = {}))
 options = parsed.merge(options)
@@ -99,6 +101,7 @@ result = {
     warmup_requests: options[:warmup],
     gzip: options[:gzip],
     headers: options[:header],
+    keepalive: options[:keepalive],
     oha_threads: options[:"oha-threads"]
   },
   metrics: {
@@ -107,6 +110,7 @@ result = {
     p95_ms: to_ms.(oha["latencyPercentiles"]["p95"]),
     p99_ms: to_ms.(oha["latencyPercentiles"]["p99"]),
     requests: requests,
+    memory_mb: options[:memory_mb],
     bytes_per_request: oha["summary"]["sizePerRequest"],
     failed_requests: failed_requests,
     failed_warmup_requests: failed_warmup
@@ -130,8 +134,8 @@ result = {
 File.write(options[:output], JSON.pretty_generate(result) + "\n")
 
 metrics = result[:metrics]
-puts format("%-24s #%d  %9.1f rps  p50 %.3fms  p95 %.3fms  p99 %.3fms  -> %s",
-  options[:mw], options[:trial], *metrics.values_at(:rps, :p50_ms, :p95_ms, :p99_ms), options[:output])
+puts format("%-8s %-24s #%d  %9.1f rps  p50 %.3fms  p95 %.3fms  p99 %.3fms  -> %s",
+  options[:"app-server"], options[:mw], options[:trial], *metrics.values_at(:rps, :p50_ms, :p95_ms, :p99_ms), options[:output])
 
 unless valid
   warn "警告: 失敗したリクエストがあるため集計から除外します: 測定=#{failed_requests} ウォームアップ=#{failed_warmup}"

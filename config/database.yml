@@ -6,7 +6,7 @@ production:
   username: postgres
   password: postgres
   database: mw_bench
-  # Pumaのスレッド数と揃え、コネクション待ちを発生させない
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+  # 1プロセスが同時に処理する数と揃え、コネクション待ちを発生させない（DB_POOLはscripts/bench.shが決める）
+  max_connections: <%= ENV.fetch("DB_POOL") { ENV.fetch("RAILS_MAX_THREADS", 5) } %>
   # macOSでは、fork後のworkerがlibpqのGSSAPI処理でクラッシュすることがある
   gssencmode: disable

@@ -48,6 +48,7 @@ services:
       # 値のない行は、ホストで設定されているときだけ引き継ぐ
       WEB_CONCURRENCY:
       RAILS_MAX_THREADS:
+      PITCHFORK_WORKERS:
       RUBY_YJIT_ENABLE:
       OHA_THREADS:
       PORT:
