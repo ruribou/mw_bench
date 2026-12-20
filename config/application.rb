@@ -18,6 +18,10 @@ module MwBench
     # それを止め、YJITの有無がRUBY_YJIT_ENABLEだけで決まるようにする。
     config.yjit = false
 
+    # Falconは1つのthreadで複数のリクエストをFiberとして処理する。
+    # DB接続などの状態をリクエストごとに分けるため、Falconのときだけfiber単位にする。
+    config.active_support.isolation_level = :fiber if ENV["SERVER"] == "falcon"
+
     # 秘密情報を扱わないローカル専用アプリなので、master.keyなしで起動できるよう固定値を使う。
     config.secret_key_base = "mw-bench-local-only-" + "0" * 64
 

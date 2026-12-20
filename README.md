@@ -1,5 +1,7 @@
 # mw_bench
 
+> アプリケーションサーバー（Puma / Pitchfork / Falcon）の比較もできます。[アプリケーションサーバーの切り替え](#アプリケーションサーバーの切り替え)を参照してください。
+
 Rack ミドルウェアを 1 つ足すと、レイテンシはどれだけ変わるのか。それをローカルの負荷試験で比べるための Rails API アプリです。
 
 題材はソーシャルゲーム風の API サーバー（ガチャ・所持キャラ・ランキング）です。環境変数 `MW` でミドルウェアだけを差し替え、それ以外の条件は固定します。
@@ -54,6 +56,7 @@ scripts/in-container.sh ruby scripts/summarize.rb
 |---|---|---|
 | `none`（未指定も同じ） | なし | Rails API モードの標準スタックのまま |
 | `passthrough` | `Bench::Passthrough` | 何もせず次へ渡すだけの自作ミドルウェア |
+| `passthrough10` | `Bench::Passthrough` × 10 | 同じものを 10 層重ねる |
 | `deflater` | `Rack::Deflater` | 既定値 |
 | `attack` | `Rack::Attack` | IP ごとに 60 秒 10 億回まで。カウンタはプロセス内メモリ |
 | `cors` | `Rack::Cors` | 全オリジン・全パスを許可 |
@@ -71,6 +74,25 @@ use ActionDispatch::Static
 ```
 
 gem は `MW` で選ばれたものだけを読み込みます。rack-attack と rack-timeout は、普通に `Gemfile` から読み込むと自分自身をスタックの別の位置に追加します。これを避けるため `require: false` にし、`config/initializers/bench_middleware.rb` で先頭にだけ挿しています。
+
+### アプリケーションサーバーの切り替え
+
+`scripts/bench.sh -s` で選びます。`-m` と同じく繰り返し指定でき、1巡ごとに全サーバーを順番に測ります。
+
+| `-s` | 並行処理の方式 | 既定の構成 | DB 接続の合計 |
+|---|---|---|--:|
+| `puma`（既定） | プロセス + thread | 2 プロセス × 5 thread | 10 |
+| `pitchfork` | プロセスだけ（1 プロセス 1 リクエスト） | 10 プロセス | 10 |
+| `falcon` | プロセス + Fiber | 2 プロセス（Fiber の数に上限なし） | 10 |
+
+```sh
+scripts/in-container.sh scripts/bench.sh -s puma -s pitchfork -s falcon -e wait -c 100 -w 500 -d 10s
+```
+
+- `GET /wait` は 100 ミリ秒待って返すだけのエンドポイントです。外部 API の応答待ちのような処理を再現します。ウォームアップは `-w` で減らしてください。
+- Unicorn 6.1.0 は、依存する kgio が Ruby 4.0 で SEGV するため使えません。代わりに派生の Pitchfork を使います。
+- Pitchfork は keep-alive に対応していないので、リクエストごとに接続を張り直します。条件を揃えるには `--no-keepalive` を付けます。
+- `metrics.memory_mb` に、サーバーの全プロセスのメモリ使用量（PSS の合計）を記録します。Linux だけで動きます。
 
 ### YJIT
 
@@ -189,8 +211,8 @@ ruby scripts/summarize.rb
 | OS とカーネル | 自動 | `machine.os` / `kernel` |
 | コンテナで測ったか、ホストの OS、コンテナの CPU・メモリの上限 | 自動 | `machine.container` / `host_os` / `container_limits` |
 | Ruby のバージョンと YJIT の有無 | 自動 | `server.ruby` / `yjit` |
-| Rails、Puma、PostgreSQL のバージョン | 自動 | `server.rails` / `puma` / `postgres` |
-| Puma の worker 数と thread 数 | 自動 | `server.puma_workers` / `puma_threads` |
+| Rails、サーバー、PostgreSQL のバージョン | 自動 | `server.rails` / `app_server` / `app_server_version` / `postgres` |
+| サーバーの worker 数と thread 数 | 自動 | `server.workers` / `threads` |
 | ミドルウェアスタック | 自動 | `server.middleware` |
 | 同時接続数、測定時間、ウォームアップ、ヘッダ | 自動 | `condition` |
 | oha のバージョンと Git のリビジョン | 自動 | `machine.oha` / `git` |

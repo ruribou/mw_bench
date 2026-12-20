@@ -31,3 +31,6 @@
 
 # 記事の下書きと作業ログはリポジトリに含めない
 /docs/
+
+# Claude Code の worktree
+/.claude/worktrees/

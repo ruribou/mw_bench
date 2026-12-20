@@ -10,6 +10,11 @@ module Bench
         require_relative "passthrough"
         [ Bench::Passthrough ]
       },
+      # 1層の差は試行ごとのばらつきに埋もれやすいので、10層重ねて見えるようにする
+      "passthrough10" => -> {
+        require_relative "passthrough"
+        [ Bench::Passthrough, nil, 10 ]
+      },
       "deflater" => -> { [ Rack::Deflater ] },
       "attack" => -> {
         require "rack/attack"
@@ -55,11 +60,13 @@ module Bench
     # MWに書いた順がそのまま外側からの順になるよう、逆順に先頭へ挿す。
     def apply(middleware, value)
       names(value).reverse_each do |name|
-        klass, options = BUILDERS.fetch(name).call
-        case options
-        when Proc then middleware.insert_before(0, klass, &options)
-        when Hash then middleware.insert_before(0, klass, **options)
-        else middleware.insert_before(0, klass)
+        klass, options, layers = BUILDERS.fetch(name).call
+        (layers || 1).times do
+          case options
+          when Proc then middleware.insert_before(0, klass, &options)
+          when Hash then middleware.insert_before(0, klass, **options)
+          else middleware.insert_before(0, klass)
+          end
         end
       end
     end

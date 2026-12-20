@@ -49,7 +49,7 @@ end
 summary.each do |group|
   env = group["environment"]
   puts "## #{env["endpoint"]}  c=#{env["concurrency"]} #{env["duration"]} gzip=#{env["gzip"]} " \
-    "headers=#{env["headers"]} yjit=#{env["yjit"]} puma=#{env["puma_workers"]}x#{env["puma_threads"]} git=#{env["git"]}"
+    "headers=#{env["headers"]} yjit=#{env["yjit"]} #{env["app_server"]}=#{env["workers"]}x#{env["threads"]} keepalive=#{env["keepalive"]} git=#{env["git"]}"
   puts
   puts "| MW | 試行 | RPS | p50 (ms) | p95 (ms) | p99 (ms) | p50の範囲 (ms) | p50のnoneとの差 (ms) |"
   puts "|---|--:|--:|--:|--:|--:|--:|--:|"
