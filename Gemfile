@@ -8,7 +8,7 @@ gem "puma", "~> 8.2"
 gem "bootsnap", require: false
 
 # Puma と比べるアプリケーションサーバー。SERVER で選ばれたときだけ読み込む。
-gem "falcon", "~> 0.57.0", require: false
+gem "falcon", "~> 0.58.0", require: false
 # Unicorn 6.1.0は依存するkgioがRuby 4.0でSEGVするため、派生のPitchforkを使う
 gem "pitchfork", "~> 0.19.1", require: false
 
